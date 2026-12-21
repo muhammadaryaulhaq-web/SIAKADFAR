@@ -298,17 +298,19 @@ export function CloudAcademicServices() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
             {[
-              { label: 'Pengumuman', value: cloudStats.announcementsCount, sub: 'Koleksi publik' },
-              { label: 'Berkas PMB', value: cloudStats.pmbCount, sub: 'Akun Anda' },
-              { label: 'Pesan Perwalian', value: cloudStats.messagesCount, sub: 'Akun Anda' },
-              { label: 'Proposal KP/Skripsi', value: cloudStats.proposalsCount, sub: 'Akun Anda' },
-            ].map((stat) => (
-              <div key={stat.label} className="rounded-2xl bg-[#f8fbff] border border-[#e6eef9] p-4 space-y-1">
-                <p className="text-xs text-[#64748b]">{stat.label}</p>
-                <p className="font-display text-2xl font-bold text-[#111622]">{stat.value}</p>
-                <p className="text-[11px] text-[#64748b]">{stat.sub}</p>
-              </div>
-            ))}
+              { label: 'Pengumuman', value: cloudStats.announcementsCount, sub: 'Koleksi publik', roles: ['mahasiswa', 'dosen', 'admin'] },
+              { label: 'Berkas PMB', value: cloudStats.pmbCount, sub: 'Data PMB', roles: ['admin'] },
+              { label: 'Pesan Perwalian', value: cloudStats.messagesCount, sub: 'Akun Anda', roles: ['mahasiswa', 'dosen', 'admin'] },
+              { label: 'Proposal KP/Skripsi', value: cloudStats.proposalsCount, sub: 'Akun Anda', roles: ['mahasiswa', 'dosen', 'admin'] },
+            ]
+              .filter((stat) => stat.roles.includes(activeRole))
+              .map((stat) => (
+                <div key={stat.label} className="rounded-2xl bg-[#f8fbff] border border-[#e6eef9] p-4 space-y-1">
+                  <p className="text-xs text-[#64748b]">{stat.label}</p>
+                  <p className="font-display text-2xl font-bold text-[#111622]">{stat.value}</p>
+                  <p className="text-[11px] text-[#64748b]">{stat.sub}</p>
+                </div>
+              ))}
           </div>
 
           <p className="text-xs text-[#64748b] leading-relaxed">
@@ -319,7 +321,7 @@ export function CloudAcademicServices() {
       </div>
 
       {/* Connected Academic Cloud Utilities */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className={`grid grid-cols-1 ${activeRole === 'admin' ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-5`}>
         {/* Calendar Cloud Sync (.ics) */}
         <div className="bg-white rounded-3xl border border-[#e3ecf9] p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
@@ -384,46 +386,48 @@ export function CloudAcademicServices() {
           </div>
         </div>
 
-        {/* Portable Cloud Backup & Restore */}
-        <div className="bg-white rounded-3xl border border-[#e3ecf9] p-6 flex flex-col justify-between space-y-5">
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-[#dbeafe] text-[#1d4ed8] flex items-center justify-center">
-              <HardDriveDownload className="w-5 h-5" />
+        {/* Portable Cloud Backup & Restore (Admin only) */}
+        {activeRole === 'admin' && (
+          <div className="bg-white rounded-3xl border border-[#e3ecf9] p-6 flex flex-col justify-between space-y-5">
+            <div className="space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-[#dbeafe] text-[#1d4ed8] flex items-center justify-center">
+                <HardDriveDownload className="w-5 h-5" />
+              </div>
+              <h3 className="font-display text-base font-semibold text-[#111622]">
+                Cadangan &amp; Pemulihan Data
+              </h3>
+              <p className="text-xs text-[#526074] leading-relaxed">
+                Simpan arsip lengkap akademik sebagai file `.json` untuk dicadangkan ke Google Drive
+                institusi, atau pulihkan kembali kapan saja.
+              </p>
             </div>
-            <h3 className="font-display text-base font-semibold text-[#111622]">
-              Cadangan &amp; Pemulihan Data
-            </h3>
-            <p className="text-xs text-[#526074] leading-relaxed">
-              Simpan arsip lengkap akademik sebagai file `.json` untuk dicadangkan ke Google Drive
-              pribadi, atau pulihkan kembali kapan saja.
-            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadBackup}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#111622] text-white text-xs font-medium hover:bg-[#232b3d] whitespace-nowrap"
+              >
+                <CloudUpload className="w-3.5 h-3.5" />
+                Unduh Backup
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleRestoreFile}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#dce8f8] text-xs font-medium text-[#111622] hover:bg-[#f5f9ff] whitespace-nowrap"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                Pulihkan JSON
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleDownloadBackup}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#111622] text-white text-xs font-medium hover:bg-[#232b3d] whitespace-nowrap"
-            >
-              <CloudUpload className="w-3.5 h-3.5" />
-              Unduh Backup
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={handleRestoreFile}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#dce8f8] text-xs font-medium text-[#111622] hover:bg-[#f5f9ff] whitespace-nowrap"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Pulihkan JSON
-            </button>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* External Campus Cloud Portals */}
@@ -435,44 +439,49 @@ export function CloudAcademicServices() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className={`grid grid-cols-1 ${activeRole === 'admin' ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`}>
           {[
             {
               title: 'Jurnal Ilmiah OJS',
               desc: 'Repositori publikasi & referensi artikel syarat yudisium.',
               href: 'https://ojs2.pnb.ac.id',
               label: 'ojs2.pnb.ac.id',
+              roles: ['mahasiswa', 'dosen', 'admin'],
             },
             {
               title: 'Impor ke Google Calendar',
               desc: 'Buka Google Calendar lalu unggah file .ics jadwal kuliah Anda.',
               href: 'https://calendar.google.com/calendar/u/0/r/settings/export',
               label: 'Buka Calendar',
+              roles: ['mahasiswa', 'dosen', 'admin'],
             },
             {
               title: 'PDDikti / Neo Feeder',
               desc: 'Portal nasional pelaporan data mahasiswa, AKM, dan nilai.',
               href: 'https://pddikti.kemdiktisaintek.go.id',
               label: 'Buka PDDikti',
+              roles: ['admin'],
             },
-          ].map((ext) => (
-            <a
-              key={ext.title}
-              href={ext.href}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-2xl bg-[#f8fbff] border border-[#e6eef9] hover:border-[#b9d0ef] p-5 flex flex-col justify-between gap-3 transition-colors"
-            >
-              <div className="space-y-1">
-                <p className="font-display text-sm font-semibold text-[#111622]">{ext.title}</p>
-                <p className="text-xs text-[#64748b] leading-relaxed">{ext.desc}</p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2f609d]">
-                {ext.label}
-                <ExternalLink className="w-3.5 h-3.5" />
-              </span>
-            </a>
-          ))}
+          ]
+            .filter((ext) => ext.roles.includes(activeRole))
+            .map((ext) => (
+              <a
+                key={ext.title}
+                href={ext.href}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-2xl bg-[#f8fbff] border border-[#e6eef9] hover:border-[#b9d0ef] p-5 flex flex-col justify-between gap-3 transition-colors"
+              >
+                <div className="space-y-1">
+                  <p className="font-display text-sm font-semibold text-[#111622]">{ext.title}</p>
+                  <p className="text-xs text-[#64748b] leading-relaxed">{ext.desc}</p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2f609d]">
+                  {ext.label}
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </span>
+              </a>
+            ))}
         </div>
       </div>
     </div>

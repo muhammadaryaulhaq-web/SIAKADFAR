@@ -71,11 +71,19 @@ const ADMIN_NAV: Array<{ id: AdminTab; label: string; icon: React.ElementType }>
 ];
 
 export function PortalShell() {
-  const { activeRole, setActiveRole, setView, authUser, signOutPortal } = useSiakad();
+  const { activeRole, setView, authUser, signOutPortal } = useSiakad();
   const [studentTab, setStudentTab] = useState<StudentTab>('beranda');
   const [lecturerTab, setLecturerTab] = useState<LecturerTab>('jadwal');
   const [adminTab, setAdminTab] = useState<AdminTab>('ringkasan');
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const roleMeta: Record<UserRole, { title: string; subtitle: string; icon: React.ElementType }> = {
+    mahasiswa: { title: 'Portal Mahasiswa', subtitle: 'Akses Akademik Pribadi', icon: GraduationCap },
+    dosen: { title: 'Portal Dosen', subtitle: 'Pengajaran & Perwalian', icon: BookOpen },
+    admin: { title: 'Portal Admin / Tendik', subtitle: 'Administrasi Kampus', icon: Database },
+  };
+  const activeRoleMeta = roleMeta[activeRole];
+  const ActiveRoleIcon = activeRoleMeta.icon;
 
   const navItems =
     activeRole === 'mahasiswa'
@@ -113,27 +121,20 @@ export function PortalShell() {
         </button>
       </div>
 
-      {/* Role Switcher inside workspace sidebar */}
+      {/* Locked Role Identity (no cross-role switching inside workspace) */}
       <div className="px-4 pt-4 pb-2">
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#f1f6fe] border border-[#e3ecf9]">
-          {([
-            { id: 'mahasiswa', label: 'Mhs' },
-            { id: 'dosen', label: 'Dosen' },
-            { id: 'admin', label: 'Admin' },
-          ] as Array<{ id: UserRole; label: string }>).map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => setActiveRole(r.id)}
-              className={`py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                activeRole === r.id
-                  ? 'bg-white text-[#111622] shadow-sm'
-                  : 'text-[#526074] hover:text-[#111622]'
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#f1f6fe] border border-[#dce8f8]">
+          <div className="w-8 h-8 rounded-lg bg-white text-[#2f609d] flex items-center justify-center shrink-0 border border-[#dce8f8]">
+            <ActiveRoleIcon className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-display text-xs font-semibold text-[#111622] truncate">
+              {activeRoleMeta.title}
+            </p>
+            <p className="text-[11px] text-[#64748b] truncate">
+              {activeRoleMeta.subtitle}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -208,13 +209,19 @@ export function PortalShell() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setView('pmb')}
-            className="px-4 py-2 rounded-full border border-[#dce8f8] bg-white text-xs font-medium text-[#2f609d] hover:bg-[#f5f9ff] whitespace-nowrap shrink-0"
-          >
-            Portal PMB
-          </button>
+          {activeRole === 'admin' ? (
+            <button
+              type="button"
+              onClick={() => setView('pmb')}
+              className="px-4 py-2 rounded-full border border-[#dce8f8] bg-white text-xs font-medium text-[#2f609d] hover:bg-[#f5f9ff] whitespace-nowrap shrink-0"
+            >
+              Portal PMB
+            </button>
+          ) : (
+            <span className="text-xs font-medium text-[#64748b] whitespace-nowrap shrink-0">
+              {activeRoleMeta.title}
+            </span>
+          )}
         </header>
 
         <main className="flex-1 p-5 sm:p-8 max-w-[1260px] w-full mx-auto">

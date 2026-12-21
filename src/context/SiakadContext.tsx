@@ -82,7 +82,15 @@ function safeId(prefix: string): string {
 
 export function SiakadProvider({ children }: { children: React.ReactNode }) {
   const [view, setView] = useState<AppView>('landing');
-  const [activeRole, setActiveRole] = useState<UserRole>('mahasiswa');
+  const [activeRole, setActiveRole] = useState<UserRole>(() => {
+    try {
+      const saved = sessionStorage.getItem('siakad_far_session_role');
+      if (saved === 'mahasiswa' || saved === 'dosen' || saved === 'admin') return saved;
+    } catch {
+      // Ignore storage error
+    }
+    return 'mahasiswa';
+  });
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isDemoSession, setIsDemoSession] = useState(false);
@@ -272,10 +280,19 @@ export function SiakadProvider({ children }: { children: React.ReactNode }) {
             handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
           }
         }
-        setActiveRole(intendedRole);
+        setActiveRole(safeRole);
+        try {
+          sessionStorage.setItem('siakad_far_session_role', safeRole);
+        } catch {
+          // Ignore storage error
+        }
         setIsDemoSession(false);
         setView('dashboard');
-        showToast(`Selamat datang, ${user.displayName || user.email}`);
+        if (intendedRole === 'admin' && safeRole !== 'admin') {
+          showToast('Akses Admin dibatasi. Akun Anda masuk sebagai Mahasiswa.');
+        } else {
+          showToast(`Selamat datang, ${user.displayName || user.email}`);
+        }
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
         if (!message.includes('popup-closed-by-user')) {
@@ -289,6 +306,11 @@ export function SiakadProvider({ children }: { children: React.ReactNode }) {
   const enterPortalDemo = useCallback(
     (role: UserRole, emailHint?: string) => {
       setActiveRole(role);
+      try {
+        sessionStorage.setItem('siakad_far_session_role', role);
+      } catch {
+        // Ignore storage error
+      }
       setIsDemoSession(true);
       setView('dashboard');
       const roleLabel =
@@ -324,6 +346,11 @@ export function SiakadProvider({ children }: { children: React.ReactNode }) {
   const signOutPortal = useCallback(async () => {
     if (authUser) {
       await firebaseSignOut(auth);
+    }
+    try {
+      sessionStorage.removeItem('siakad_far_session_role');
+    } catch {
+      // Ignore storage error
     }
     setIsDemoSession(false);
     setView('landing');
