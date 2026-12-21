@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ArrowLeft,
   CheckCircle2,
   GraduationCap,
   Copy,
@@ -11,7 +10,8 @@ import {
 } from 'lucide-react';
 import { useSiakad } from '../context/SiakadContext';
 import { PmbApplication } from '../types/academic';
-import { ArrowPillButton, BrandLogo } from './BrandUI';
+import { ArrowPillButton } from './BrandUI';
+import { PublicLayout } from './PublicLayout';
 
 const JALUR_OPTIONS: Array<{
   id: PmbApplication['jalur'];
@@ -25,7 +25,7 @@ const JALUR_OPTIONS: Array<{
 ];
 
 export function PmbPortal() {
-  const { setView, state, updateState, savePmbToCloud, showToast } = useSiakad();
+  const { state, updateState, savePmbToCloud, showToast } = useSiakad();
   const [tab, setTab] = useState<'daftar' | 'status'>('daftar');
 
   const [selectedProdi, setSelectedProdi] = useState(state.prodis[0]?.nama || 'S1 Teknik Informatika');
@@ -135,26 +135,9 @@ export function PmbPortal() {
     : [];
 
   return (
-    <div className="min-h-screen bg-[#f8fbff]">
-      <header className="sticky top-0 z-40 bg-white border-b border-[#e6eef9]">
-        <div className="max-w-[1200px] mx-auto px-6 h-[72px] flex items-center justify-between gap-6">
-          <BrandLogo onClick={() => setView('landing')} />
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setView('landing')}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#526074] hover:text-[#111622] whitespace-nowrap"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Beranda
-            </button>
-            <ArrowPillButton onClick={() => setView('login')}>Masuk SIAKAD</ArrowPillButton>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-[1200px] mx-auto px-6 py-10 space-y-8">
+    <PublicLayout>
+      <div className="bg-[#f8fbff] pb-10">
+        <main className="max-w-[1200px] mx-auto px-6 py-10 space-y-8">
         <div className="learngo-hero-bg rounded-[28px] border border-[#dce8f8] p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
             <p className="text-xs font-medium text-[#2f609d]">
@@ -463,6 +446,7 @@ export function PmbPortal() {
           </div>
         )}
       </main>
-    </div>
+      </div>
+    </PublicLayout>
   );
 }

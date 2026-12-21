@@ -37,7 +37,7 @@ import {
 
 const STORAGE_KEY = 'siakad_far_workspace_v1';
 
-export type AppView = 'landing' | 'login' | 'pmb' | 'dashboard';
+export type AppView = 'landing' | 'fitur' | 'pengumuman' | 'dosen' | 'pmb' | 'login' | 'dashboard';
 
 interface SiakadContextValue {
   view: AppView;
@@ -84,7 +84,13 @@ function safeId(prefix: string): string {
 }
 
 export function SiakadProvider({ children }: { children: React.ReactNode }) {
-  const [view, setView] = useState<AppView>('landing');
+  const [view, setViewState] = useState<AppView>('landing');
+  const setView = useCallback((nextView: AppView) => {
+    setViewState(nextView);
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }, []);
   const [activeRole, setActiveRole] = useState<UserRole>(() => {
     try {
       const saved = sessionStorage.getItem('siakad_far_session_role');
@@ -139,9 +145,8 @@ export function SiakadProvider({ children }: { children: React.ReactNode }) {
       if (reason) {
         showToast(reason);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [showToast]
+    [setView, showToast]
   );
 
   // Test Firestore connection and fetch public announcements once
