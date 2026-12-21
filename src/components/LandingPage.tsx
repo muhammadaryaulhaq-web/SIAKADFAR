@@ -15,10 +15,11 @@ import {
   Users,
   Award,
   BarChart3,
+  Lock,
 } from 'lucide-react';
 import { useSiakad } from '../context/SiakadContext';
 import { IMAGES } from '../data/seedData';
-import { AnnouncementCategory } from '../types/academic';
+import { AnnouncementCategory, UserRole } from '../types/academic';
 import { ArrowPillButton, BrandLogo, ResilientImage } from './BrandUI';
 
 const TESTIMONIALS = [
@@ -58,7 +59,7 @@ const ANNOUNCEMENT_FILTERS: Array<'Semua' | AnnouncementCategory> = [
 ];
 
 export function LandingPage() {
-  const { setView, enterPortalDemo, state } = useSiakad();
+  const { setView, isLoggedIn, activeRole, openLogin, showToast, state } = useSiakad();
   const [heroEmail, setHeroEmail] = useState('');
   const [annFilter, setAnnFilter] = useState<'Semua' | AnnouncementCategory>('Semua');
   const [testimonialIdx, setTestimonialIdx] = useState(0);
@@ -70,12 +71,41 @@ export function LandingPage() {
 
   const activeTestimonial = TESTIMONIALS[testimonialIdx];
 
+  const roleLabel = (role: UserRole) =>
+    role === 'mahasiswa' ? 'Mahasiswa' : role === 'dosen' ? 'Dosen' : 'Admin / Tendik';
+
+  const requireRoleAccess = (role: UserRole, label: string) => {
+    if (!isLoggedIn) {
+      openLogin(role, `Silakan login terlebih dahulu untuk mengakses ${label}.`);
+      return;
+    }
+    if (activeRole !== role) {
+      showToast(
+        `Anda sedang login sebagai ${roleLabel(activeRole)}. Keluar portal terlebih dahulu untuk mengakses ${label}.`
+      );
+      return;
+    }
+    setView('dashboard');
+  };
+
+  const requireLoginAction = (role: UserRole, label: string, onAuthed: () => void) => {
+    if (!isLoggedIn) {
+      openLogin(role, `Silakan login terlebih dahulu untuk mengakses ${label}.`);
+      return;
+    }
+    onAuthed();
+  };
+
   const handleHeroSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoggedIn) {
+      setView('dashboard');
+      return;
+    }
     if (heroEmail.trim()) {
-      enterPortalDemo('mahasiswa', heroEmail.trim());
+      openLogin('mahasiswa', `Silakan lengkapi login untuk akun ${heroEmail.trim()}.`);
     } else {
-      setView('login');
+      openLogin('mahasiswa');
     }
   };
 
@@ -109,8 +139,8 @@ export function LandingPage() {
           </nav>
 
           <div className="flex items-center shrink-0">
-            <ArrowPillButton onClick={() => setView('login')}>
-              Masuk Portal
+            <ArrowPillButton onClick={() => (isLoggedIn ? setView('dashboard') : openLogin('mahasiswa'))}>
+              {isLoggedIn ? 'Buka Dashboard' : 'Masuk Portal'}
             </ArrowPillButton>
           </div>
         </div>
@@ -163,24 +193,24 @@ export function LandingPage() {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-[#526074]">
                 <button
                   type="button"
-                  onClick={() => enterPortalDemo('mahasiswa')}
+                  onClick={() => requireRoleAccess('mahasiswa', 'Dashboard Mahasiswa')}
                   className="underline underline-offset-4 hover:text-[#2f609d] transition-colors"
                 >
-                  Coba Dashboard Mahasiswa
+                  Login Mahasiswa
                 </button>
                 <button
                   type="button"
-                  onClick={() => enterPortalDemo('dosen')}
+                  onClick={() => requireRoleAccess('dosen', 'Dashboard Dosen')}
                   className="underline underline-offset-4 hover:text-[#2f609d] transition-colors"
                 >
-                  Panel Dosen
+                  Login Dosen
                 </button>
                 <button
                   type="button"
-                  onClick={() => enterPortalDemo('admin')}
+                  onClick={() => requireRoleAccess('admin', 'Panel Admin / Tendik')}
                   className="underline underline-offset-4 hover:text-[#2f609d] transition-colors"
                 >
-                  Panel Admin
+                  Login Admin
                 </button>
               </div>
             </div>
@@ -215,10 +245,10 @@ export function LandingPage() {
           {/* 5-item Quick Service Strip (Exact Learngo hero bottom strip) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-12">
             {[
-              { label: 'KRS Online', icon: BookOpen, action: () => enterPortalDemo('mahasiswa') },
-              { label: 'KHS & Transkrip', icon: FileSpreadsheet, action: () => enterPortalDemo('mahasiswa') },
-              { label: 'Jadwal & Ujian', icon: CalendarClock, action: () => enterPortalDemo('mahasiswa') },
-              { label: 'Keuangan & VA', icon: CreditCard, action: () => enterPortalDemo('mahasiswa') },
+              { label: 'KRS Online', icon: BookOpen, action: () => requireRoleAccess('mahasiswa', 'KRS Online') },
+              { label: 'KHS & Transkrip', icon: FileSpreadsheet, action: () => requireRoleAccess('mahasiswa', 'KHS & Transkrip') },
+              { label: 'Jadwal & Ujian', icon: CalendarClock, action: () => requireRoleAccess('mahasiswa', 'Jadwal & Ujian') },
+              { label: 'Keuangan & VA', icon: CreditCard, action: () => requireRoleAccess('mahasiswa', 'Keuangan & VA') },
               { label: 'Portal PMB', icon: GraduationCap, action: () => setView('pmb') },
             ].map((item) => {
               const Icon = item.icon;
@@ -423,7 +453,7 @@ export function LandingPage() {
                   <button
                     key={feat.title}
                     type="button"
-                    onClick={() => enterPortalDemo(feat.role)}
+                    onClick={() => requireRoleAccess(feat.role, feat.title)}
                     className="w-full text-left flex items-start gap-4 p-3 -mx-3 rounded-2xl hover:bg-[#f5f9ff] transition-colors"
                   >
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${feat.bg}`}>
@@ -653,20 +683,107 @@ export function LandingPage() {
           <div className="space-y-3">
             <p className="font-display text-sm font-semibold text-[#111622]">Portal Akademik</p>
             <ul className="space-y-2 text-sm text-[#64748b]">
-              <li><button type="button" onClick={() => enterPortalDemo('mahasiswa')} className="hover:text-[#111622]">Dashboard Mahasiswa</button></li>
-              <li><button type="button" onClick={() => enterPortalDemo('dosen')} className="hover:text-[#111622]">Dashboard Dosen</button></li>
-              <li><button type="button" onClick={() => enterPortalDemo('admin')} className="hover:text-[#111622]">Panel Admin / Tendik</button></li>
-              <li><button type="button" onClick={() => setView('pmb')} className="hover:text-[#111622]">Portal PMB FAR</button></li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => requireRoleAccess('mahasiswa', 'Dashboard Mahasiswa')}
+                  className="inline-flex items-center gap-1.5 hover:text-[#111622] transition-colors"
+                >
+                  <span>Dashboard Mahasiswa</span>
+                  {!isLoggedIn && <Lock className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" aria-label="Perlu login" />}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => requireRoleAccess('dosen', 'Dashboard Dosen')}
+                  className="inline-flex items-center gap-1.5 hover:text-[#111622] transition-colors"
+                >
+                  <span>Dashboard Dosen</span>
+                  {!isLoggedIn && <Lock className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" aria-label="Perlu login" />}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => requireRoleAccess('admin', 'Panel Admin / Tendik')}
+                  className="inline-flex items-center gap-1.5 hover:text-[#111622] transition-colors"
+                >
+                  <span>Panel Admin / Tendik</span>
+                  {!isLoggedIn && <Lock className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" aria-label="Perlu login" />}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => requireLoginAction('mahasiswa', 'Portal PMB FAR', () => setView('pmb'))}
+                  className="inline-flex items-center gap-1.5 hover:text-[#111622] transition-colors"
+                >
+                  <span>Portal PMB FAR</span>
+                  {!isLoggedIn && <Lock className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" aria-label="Perlu login" />}
+                </button>
+              </li>
             </ul>
           </div>
 
           <div className="space-y-3">
             <p className="font-display text-sm font-semibold text-[#111622]">Layanan Utama</p>
             <ul className="space-y-2 text-sm text-[#64748b]">
-              <li><a href="#fitur" className="hover:text-[#111622]">KRS &amp; Perwalian Online</a></li>
-              <li><a href="#fitur" className="hover:text-[#111622]">KHS &amp; Transkrip Nilai</a></li>
-              <li><a href="#pengumuman" className="hover:text-[#111622]">Pengumuman Kampus</a></li>
-              <li><a href="https://ojs2.pnb.ac.id" target="_blank" rel="noreferrer" className="hover:text-[#111622]">Referensi Jurnal OJS</a></li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => requireRoleAccess('mahasiswa', 'KRS & Perwalian Online')}
+                  className="inline-flex items-center gap-1.5 hover:text-[#111622] transition-colors"
+                >
+                  <span>KRS &amp; Perwalian Online</span>
+                  {!isLoggedIn && <Lock className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" aria-label="Perlu login" />}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => requireRoleAccess('mahasiswa', 'KHS & Transkrip Nilai')}
+                  className="inline-flex items-center gap-1.5 hover:text-[#111622] transition-colors"
+                >
+                  <span>KHS &amp; Transkrip Nilai</span>
+                  {!isLoggedIn && <Lock className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" aria-label="Perlu login" />}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() =>
+                    requireLoginAction(activeRole, 'Pengumuman Kampus', () => {
+                      document.getElementById('pengumuman')?.scrollIntoView({ behavior: 'smooth' });
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 hover:text-[#111622] transition-colors"
+                >
+                  <span>Pengumuman Kampus</span>
+                  {!isLoggedIn && <Lock className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" aria-label="Perlu login" />}
+                </button>
+              </li>
+              <li>
+                {isLoggedIn ? (
+                  <a
+                    href="https://ojs2.pnb.ac.id"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-[#111622] transition-colors"
+                  >
+                    <span>Referensi Jurnal OJS</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openLogin('mahasiswa', 'Silakan login terlebih dahulu untuk mengakses Referensi Jurnal OJS.')}
+                    className="inline-flex items-center gap-1.5 hover:text-[#111622] transition-colors"
+                  >
+                    <span>Referensi Jurnal OJS</span>
+                    <Lock className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" aria-label="Perlu login" />
+                  </button>
+                )}
+              </li>
             </ul>
           </div>
 

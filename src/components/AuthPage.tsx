@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   GraduationCap,
@@ -15,9 +15,14 @@ import { IMAGES } from '../data/seedData';
 import { ArrowPillButton, BrandLogo, ResilientImage } from './BrandUI';
 
 export function AuthPage() {
-  const { setView, signInWithGoogle, enterPortalDemo, requestPasswordReset } = useSiakad();
-  const [role, setRole] = useState<UserRole>('mahasiswa');
+  const { setView, signInWithGoogle, enterPortalDemo, requestPasswordReset, pendingLoginRole } = useSiakad();
+  const [role, setRole] = useState<UserRole>(pendingLoginRole);
   const [mode, setMode] = useState<'login' | 'forgot'>('login');
+
+  useEffect(() => {
+    setRole(pendingLoginRole);
+    setFeedback(null);
+  }, [pendingLoginRole]);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [resetEmail, setResetEmail] = useState('');

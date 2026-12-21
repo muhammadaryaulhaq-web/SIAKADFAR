@@ -6,11 +6,14 @@ import { PmbPortal } from './components/PmbPortal';
 import { PortalShell } from './components/PortalShell';
 
 function AppRouter() {
-  const { view } = useSiakad();
+  const { view, isLoggedIn } = useSiakad();
 
   if (view === 'login') return <AuthPage />;
   if (view === 'pmb') return <PmbPortal />;
-  if (view === 'dashboard') return <PortalShell />;
+  if (view === 'dashboard') {
+    if (!isLoggedIn) return <AuthPage />;
+    return <PortalShell />;
+  }
   return <LandingPage />;
 }
 

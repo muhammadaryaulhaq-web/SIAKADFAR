@@ -47,6 +47,9 @@ interface SiakadContextValue {
   authUser: User | null;
   authReady: boolean;
   isDemoSession: boolean;
+  isLoggedIn: boolean;
+  pendingLoginRole: UserRole;
+  openLogin: (role?: UserRole, reason?: string) => void;
   state: SiakadWorkspaceState;
   toast: string | null;
   showToast: (msg: string) => void;
@@ -94,6 +97,7 @@ export function SiakadProvider({ children }: { children: React.ReactNode }) {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isDemoSession, setIsDemoSession] = useState(false);
+  const [pendingLoginRole, setPendingLoginRole] = useState<UserRole>('mahasiswa');
   const [toast, setToast] = useState<string | null>(null);
   const [cloudSyncing, setCloudSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -125,6 +129,20 @@ export function SiakadProvider({ children }: { children: React.ReactNode }) {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
   }, []);
+
+  const isLoggedIn = Boolean(authUser || isDemoSession);
+
+  const openLogin = useCallback(
+    (role: UserRole = 'mahasiswa', reason?: string) => {
+      setPendingLoginRole(role);
+      setView('login');
+      if (reason) {
+        showToast(reason);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [showToast]
+  );
 
   // Test Firestore connection and fetch public announcements once
   useEffect(() => {
@@ -591,6 +609,9 @@ export function SiakadProvider({ children }: { children: React.ReactNode }) {
         authUser,
         authReady,
         isDemoSession,
+        isLoggedIn,
+        pendingLoginRole,
+        openLogin,
         state,
         toast,
         showToast,
