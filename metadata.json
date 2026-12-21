@@ -1,0 +1,6 @@
+{
+  "name": "SIAKAD FAR",
+  "description": "Sistem Informasi Manajemen Akademik Kampus terpadu untuk Mahasiswa, Dosen, Admin/Tendik, Analisis Performa, Monitoring Akademik, dan Portal PMB FAR.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-ink: #111622;
+  --color-ink-muted: #526074;
+  --color-academy-blue: #2f609d;
+  --color-academy-blue-soft: #4e80bd;
+  --color-ice-50: #f6f9ff;
+  --color-ice-100: #ebf3fe;
+  --color-ice-200: #d9e7fb;
+  --color-butter: #fde68a;
+  --color-butter-bg: #fef3c7;
+  --color-mint: #bbf7d0;
+  --color-mint-bg: #dcfce7;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: #ffffff;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button, a {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-academy-blue);
+    outline-offset: 2px;
+  }
+}
+
+/* Learngo-inspired vertical subtle architectural stripe texture */
+.learngo-hero-bg {
+  background-color: #f3f7fe;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.55) 0px,
+      rgba(255, 255, 255, 0.55) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    radial-gradient(ellipse 85% 65% at 75% 85%, #d6e6fb 0%, rgba(214, 230, 251, 0) 68%),
+    radial-gradient(ellipse 75% 55% at 18% 95%, #dce9fc 0%, rgba(220, 233, 252, 0) 62%),
+    linear-gradient(180deg, #fafcff 0%, #eff5fe 60%, #e4eefc 100%);
+}
+
+.learngo-soft-panel {
+  background-color: #f5f9ff;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.65) 0px,
+      rgba(255, 255, 255, 0.65) 1px,
+      transparent 1px,
+      transparent 30px
+    ),
+    linear-gradient(180deg, #f8fbff 0%, #eef5fe 100%);
+}
+
+.learngo-cta-banner {
+  background:
+    radial-gradient(ellipse 70% 90% at 88% 50%, #cde0fa 0%, rgba(205, 224, 250, 0) 70%),
+    linear-gradient(110deg, #eef5fe 0%, #e2edfc 55%, #d2e3fa 100%);
+}
+
+.learngo-highlight-yellow {
+  background-color: #fde68a;
+  color: #111622;
+  padding: 0.08em 0.35em;
+  border-radius: 0.35rem;
+}
+
+.learngo-highlight-blue {
+  background-color: #dceafe;
+  color: #26548c;
+  padding: 0.14em 0.55em;
+  border-radius: 0.45rem;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only-area {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

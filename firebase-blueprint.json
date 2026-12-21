@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicit database-backed administrator privilege record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "grantedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Public campus academic announcement (KRS, Jadwal, Keuangan, PMB, Yudisium, Umum).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["KRS", "Jadwal", "Keuangan", "PMB", "Yudisium", "Umum"] },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "dateLabel": { "type": "string", "maxLength": 40 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "summary", "dateLabel", "authorName", "ownerId", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile containing role and contact information.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["mahasiswa", "dosen", "admin"] },
+        "identifier": { "type": "string", "maxLength": 40 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "prodi": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "email", "role", "updatedAt"]
+    },
+    "WorkspaceDocument": {
+      "title": "WorkspaceDocument",
+      "description": "Owner-scoped academic state snapshot section for persistent SIAKAD workflows.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "section": { "type": "string", "maxLength": 64 },
+        "payload": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "section", "payload", "updatedAt"]
+    },
+    "PmbApplication": {
+      "title": "PmbApplication",
+      "description": "New student admission (PMB FAR) registration record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "registrationCode": { "type": "string", "maxLength": 40 },
+        "namaLengkap": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "asalSekolah": { "type": "string", "maxLength": 120 },
+        "programStudi": { "type": "string", "maxLength": 80 },
+        "jalur": { "type": "string", "enum": ["Reguler", "Prestasi", "Beasiswa KIP", "Karyawan / RPL"] },
+        "nilaiRapor": { "type": "number" },
+        "vaNumber": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Menunggu Berkas", "Verifikasi Berkas", "Lulus Seleksi", "Cadangan", "Tidak Lulus"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "registrationCode", "namaLengkap", "email", "phone", "asalSekolah", "programStudi", "jalur", "status", "createdAt", "updatedAt"]
+    },
+    "AdvisingMessage": {
+      "title": "AdvisingMessage",
+      "description": "Online academic advising consultation message between student and lecturer.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "studentNim": { "type": "string", "maxLength": 30 },
+        "senderRole": { "type": "string", "enum": ["mahasiswa", "dosen"] },
+        "senderName": { "type": "string", "maxLength": 100 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "studentNim", "senderRole", "senderName", "body", "createdAt"]
+    },
+    "ThesisProposal": {
+      "title": "ThesisProposal",
+      "description": "Student Thesis / KP / Internship title proposal and supervision tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "studentNim": { "type": "string", "maxLength": 30 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "jenis": { "type": "string", "enum": ["Skripsi", "KP", "Magang"] },
+        "judul": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "dosenPembimbing": { "type": "string", "maxLength": 120 },
+        "proposalFile": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["Diajukan", "Revisi", "Disetujui"] },
+        "catatan": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "studentNim", "studentName", "jenis", "judul", "dosenPembimbing", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted database-backed admin list."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Public campus announcements readable by visitors and managed by admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile isolated to owner and admin."
+    },
+    "/users/{userId}/workspace/{docId}": {
+      "schema": { "$ref": "#/entities/WorkspaceDocument" },
+      "description": "Owner-scoped academic state documents for persistent dashboards."
+    },
+    "/pmbApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/PmbApplication" },
+      "description": "PMB FAR registration records scoped to owner and admin."
+    },
+    "/advisingMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/AdvisingMessage" },
+      "description": "Perwalian online messages scoped to owner and admin."
+    },
+    "/thesisProposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/ThesisProposal" },
+      "description": "Thesis, KP, and internship proposals scoped to owner and admin."
+    }
+  }
+}

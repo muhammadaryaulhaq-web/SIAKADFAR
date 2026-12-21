@@ -1,0 +1,25 @@
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { SiakadProvider, useSiakad } from './context/SiakadContext';
+import { LandingPage } from './components/LandingPage';
+import { AuthPage } from './components/AuthPage';
+import { PmbPortal } from './components/PmbPortal';
+import { PortalShell } from './components/PortalShell';
+
+function AppRouter() {
+  const { view } = useSiakad();
+
+  if (view === 'login') return <AuthPage />;
+  if (view === 'pmb') return <PmbPortal />;
+  if (view === 'dashboard') return <PortalShell />;
+  return <LandingPage />;
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <SiakadProvider>
+        <AppRouter />
+      </SiakadProvider>
+    </ErrorBoundary>
+  );
+}

@@ -1,0 +1,269 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Reusable Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'muhammadaryaulhaq@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // Validation Blueprints (Pillar 2)
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'grantedAt']) &&
+        data.keys().hasOnly(['email', 'grantedAt']) &&
+        isValidString(data.email, 5, 160) &&
+        data.grantedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'category', 'summary', 'dateLabel', 'authorName', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'category', 'summary', 'dateLabel', 'authorName', 'ownerId', 'createdAt', 'updatedAt']) &&
+        isValidString(data.title, 3, 160) &&
+        data.category in ['KRS', 'Jadwal', 'Keuangan', 'PMB', 'Yudisium', 'Umum'] &&
+        isValidString(data.summary, 5, 600) &&
+        isValidString(data.dateLabel, 2, 40) &&
+        isValidString(data.authorName, 2, 100) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, expectedUid) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'email', 'role', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'displayName', 'email', 'role', 'identifier', 'phone', 'prodi', 'updatedAt']) &&
+        data.ownerId == expectedUid &&
+        isValidId(data.ownerId) &&
+        isValidString(data.displayName, 1, 120) &&
+        isValidString(data.email, 5, 160) &&
+        data.role in ['mahasiswa', 'dosen', 'admin'] &&
+        isValidOptionalString(data, 'identifier', 40) &&
+        isValidOptionalString(data, 'phone', 30) &&
+        isValidOptionalString(data, 'prodi', 80) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceDoc(data, expectedUid) {
+      return data.keys().hasAll(['ownerId', 'section', 'payload', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'section', 'payload', 'updatedAt']) &&
+        data.ownerId == expectedUid &&
+        isValidId(data.ownerId) &&
+        isValidString(data.section, 2, 64) &&
+        data.payload is map &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPmbApplication(data) {
+      return data.keys().hasAll(['ownerId', 'registrationCode', 'namaLengkap', 'email', 'phone', 'asalSekolah', 'programStudi', 'jalur', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'registrationCode', 'namaLengkap', 'email', 'phone', 'asalSekolah', 'programStudi', 'jalur', 'nilaiRapor', 'vaNumber', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidString(data.registrationCode, 4, 40) &&
+        isValidString(data.namaLengkap, 2, 120) &&
+        isValidString(data.email, 5, 160) &&
+        isValidString(data.phone, 6, 30) &&
+        isValidString(data.asalSekolah, 2, 120) &&
+        isValidString(data.programStudi, 2, 80) &&
+        data.jalur in ['Reguler', 'Prestasi', 'Beasiswa KIP', 'Karyawan / RPL'] &&
+        (!('nilaiRapor' in data) || (data.nilaiRapor is number && data.nilaiRapor >= 0 && data.nilaiRapor <= 100)) &&
+        isValidOptionalString(data, 'vaNumber', 40) &&
+        data.status in ['Menunggu Berkas', 'Verifikasi Berkas', 'Lulus Seleksi', 'Cadangan', 'Tidak Lulus'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdvisingMessage(data) {
+      return data.keys().hasAll(['ownerId', 'studentNim', 'senderRole', 'senderName', 'body', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'studentNim', 'senderRole', 'senderName', 'body', 'createdAt']) &&
+        isValidId(data.ownerId) &&
+        isValidString(data.studentNim, 3, 30) &&
+        data.senderRole in ['mahasiswa', 'dosen'] &&
+        isValidString(data.senderName, 2, 100) &&
+        isValidString(data.body, 1, 800) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidThesisProposal(data) {
+      return data.keys().hasAll(['ownerId', 'studentNim', 'studentName', 'jenis', 'judul', 'dosenPembimbing', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'studentNim', 'studentName', 'jenis', 'judul', 'dosenPembimbing', 'proposalFile', 'status', 'catatan', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidString(data.studentNim, 3, 30) &&
+        isValidString(data.studentName, 2, 120) &&
+        data.jenis in ['Skripsi', 'KP', 'Magang'] &&
+        isValidString(data.judul, 5, 240) &&
+        isValidString(data.dosenPembimbing, 2, 120) &&
+        isValidOptionalString(data, 'proposalFile', 200) &&
+        data.status in ['Diajukan', 'Revisi', 'Disetujui'] &&
+        isValidOptionalString(data, 'catatan', 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 1. Admins registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isVerified() && isValidAdminRecord(incoming()) && incoming().grantedAt == request.time && isAdmin();
+      allow update: if isValidId(adminId) && isVerified() && isValidAdminRecord(incoming()) && isAdmin();
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // 2. Public Announcements (no PII; readable by visitors, managed by admin)
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if resource.data.category in ['KRS', 'Jadwal', 'Keuangan', 'PMB', 'Yudisium', 'Umum'];
+      allow create: if isValidId(announcementId) && isVerified() && isValidAnnouncement(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(announcementId) && isVerified() && isValidAnnouncement(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'summary', 'dateLabel', 'authorName', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // 3. Private User Profiles (PII strictly isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isVerified() && isValidUserProfile(incoming(), userId) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (isOwner(userId) && incoming().role != 'admin')
+        );
+      allow update: if isValidId(userId) && isVerified() && isValidUserProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'identifier', 'phone', 'prodi', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // 4. Owner-scoped Academic Workspace State
+      match /workspace/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) && isVerified() &&
+          isValidWorkspaceDoc(incoming(), userId) &&
+          incoming().section == docId &&
+          incoming().updatedAt == request.time &&
+          (isOwner(userId) || isAdmin());
+        allow update: if isValidId(userId) && isValidId(docId) && isVerified() &&
+          isValidWorkspaceDoc(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().section == existing().section &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt']) &&
+          (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // 5. PMB Applications (scoped to owner or admin; terminal states locked to admin)
+    match /pmbApplications/{applicationId} {
+      allow get: if isValidId(applicationId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(applicationId) && isVerified() && isValidPmbApplication(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Menunggu Berkas' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(applicationId) && isVerified() && isValidPmbApplication(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid &&
+            existing().status in ['Menunggu Berkas', 'Verifikasi Berkas'] &&
+            incoming().status in ['Menunggu Berkas', 'Verifikasi Berkas'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['namaLengkap', 'phone', 'asalSekolah', 'programStudi', 'jalur', 'nilaiRapor', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(applicationId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+    }
+
+    // 6. Online Advising Messages (scoped to owner or admin)
+    match /advisingMessages/{messageId} {
+      allow get: if isValidId(messageId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(messageId) && isVerified() && isValidAdvisingMessage(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(messageId) && isVerified() && isValidAdvisingMessage(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin();
+      allow delete: if isValidId(messageId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+    }
+
+    // 7. Thesis / KP / Internship Proposals (scoped to owner or admin; approval locked to admin)
+    match /thesisProposals/{proposalId} {
+      allow get: if isValidId(proposalId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(proposalId) && isVerified() && isValidThesisProposal(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Diajukan' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(proposalId) && isVerified() && isValidThesisProposal(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid &&
+            existing().status in ['Diajukan', 'Revisi'] &&
+            incoming().status == 'Diajukan' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['jenis', 'judul', 'dosenPembimbing', 'proposalFile', 'status', 'catatan', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(proposalId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+    }
+  }
+}
